@@ -19,8 +19,6 @@
       font-family: Arial, sans-serif;
     }
 
-    /* STUDY SCREEN */
-
     #studyScreen {
       width: 100%;
       height: 100%;
@@ -47,8 +45,6 @@
       font-size: 18px;
     }
 
-    /* FINISHED SCREEN */
-
     #finishedScreen {
       display: none;
       width: 100%;
@@ -57,8 +53,6 @@
       align-items: center;
       font-size: 30px;
     }
-
-    /* RESEARCHER SCREEN */
 
     #researcherScreen {
       display: none;
@@ -81,7 +75,6 @@
       padding: 14px 24px;
       font-size: 18px;
     }
-
   </style>
 </head>
 
@@ -89,7 +82,7 @@
 <body>
 
 
-  <!-- STUDY -->
+  <!-- STUDY SCREEN -->
 
   <div id="studyScreen">
 
@@ -112,14 +105,14 @@
   </div>
 
 
-  <!-- FINISHED -->
+  <!-- FINISHED SCREEN -->
 
   <div id="finishedScreen">
     Finished
   </div>
 
 
-  <!-- RESEARCHER VIEW -->
+  <!-- RESEARCHER SCREEN -->
 
   <div id="researcherScreen">
 
@@ -139,7 +132,7 @@
   <script>
 
     /* =========================
-       STIMULI
+       STIMULUS IMAGES
        ========================= */
 
     const images = [
@@ -151,7 +144,7 @@
 
 
     /* =========================
-       SESSION
+       CURRENT SESSION
        ========================= */
 
     const touchData = [];
@@ -324,7 +317,7 @@
 
 
     /* =========================
-       SHOW TRIAL
+       SHOW PAGE
        ========================= */
 
     function showPage() {
@@ -428,7 +421,7 @@
 
 
     /* =========================
-       SAVE COMPLETED SESSION
+       SAVE SESSION
        ========================= */
 
     function saveSession() {
@@ -448,13 +441,6 @@
               "sessions"
             );
 
-
-          /*
-            We also save exactly which
-            images appeared on each side,
-            even if a participant never
-            touched one of them.
-          */
 
           const session = {
 
@@ -488,7 +474,9 @@
 
           request.onsuccess =
             function() {
+
               resolve();
+
             };
 
 
@@ -508,7 +496,7 @@
 
 
     /* =========================
-       NEXT TRIAL
+       NEXT PAGE
        ========================= */
 
     async function nextPage() {
@@ -565,7 +553,7 @@
 
 
     /* =========================
-       READ ALL STORED SESSIONS
+       GET ALL STORED SESSIONS
        ========================= */
 
     function getAllSessions() {
@@ -616,7 +604,7 @@
 
 
     /* =========================
-       RESEARCHER SESSION COUNT
+       SESSION COUNT
        ========================= */
 
     async function updateSessionCount() {
@@ -636,6 +624,37 @@
             ? " completed session stored"
             : " completed sessions stored"
         );
+
+    }
+
+
+    /* =========================
+       CSV-SAFE VALUE
+       ========================= */
+
+    function csvValue(value) {
+
+      if (
+        value === undefined ||
+        value === null
+      ) {
+
+        return '""';
+
+      }
+
+
+      const text =
+        String(value)
+          .replace(
+            /"/g,
+            '""'
+          );
+
+
+      return '"' +
+        text +
+        '"';
 
     }
 
@@ -683,78 +702,174 @@
       sessions.forEach(
         session => {
 
+
           /*
-            If there were no touches,
-            still export one row so the
-            completed session is retained.
+            Safely read stimulus-position
+            information.
+
+            Older sessions may not contain
+            these fields, so they will
+            simply export as blank.
+          */
+
+          const trial1Left =
+            session.trial1Left || "";
+
+          const trial1Right =
+            session.trial1Right || "";
+
+          const trial2Left =
+            session.trial2Left || "";
+
+          const trial2Right =
+            session.trial2Right || "";
+
+
+          const touches =
+            Array.isArray(
+              session.touches
+            )
+              ? session.touches
+              : [];
+
+
+          /*
+            Export completed sessions
+            even if there were no touches.
           */
 
           if (
-            session.touches.length === 0
+            touches.length === 0
           ) {
 
             csv +=
-              '"' + session.sessionID + '",' +
-              '"' + session.completedPacificTime + '",' +
-              session.trial1Left + "," +
-              session.trial1Right + "," +
-              session.trial2Left + "," +
-              session.trial2Right + "," +
-              ",,,,,,,\n";
+
+              csvValue(
+                session.sessionID
+              ) +
+              "," +
+
+              csvValue(
+                session.completedPacificTime
+              ) +
+              "," +
+
+              csvValue(
+                trial1Left
+              ) +
+              "," +
+
+              csvValue(
+                trial1Right
+              ) +
+              "," +
+
+              csvValue(
+                trial2Left
+              ) +
+              "," +
+
+              csvValue(
+                trial2Right
+              ) +
+              "," +
+
+              '""' + "," +
+              '""' + "," +
+              '""' + "," +
+              '""' + "," +
+              '""' + "," +
+              '""' + "," +
+              '""' + "," +
+              '""' +
+
+              "\n";
 
           }
 
           else {
 
-            session.touches.forEach(
+            touches.forEach(
               touch => {
 
                 csv +=
 
-                  '"' +
-                  session.sessionID +
-                  '",' +
-
-                  '"' +
-                  session.completedPacificTime +
-                  '",' +
-
-                  session.trial1Left +
+                  csvValue(
+                    session.sessionID
+                  ) +
                   "," +
 
-                  session.trial1Right +
+                  csvValue(
+                    session.completedPacificTime
+                  ) +
                   "," +
 
-                  session.trial2Left +
+                  csvValue(
+                    trial1Left
+                  ) +
                   "," +
 
-                  session.trial2Right +
+                  csvValue(
+                    trial1Right
+                  ) +
                   "," +
 
-                  touch.trial +
+                  csvValue(
+                    trial2Left
+                  ) +
                   "," +
 
-                  touch.position +
+                  csvValue(
+                    trial2Right
+                  ) +
                   "," +
 
-                  touch.image +
+                  csvValue(
+                    touch.trial
+                  ) +
                   "," +
 
-                  touch.xPercent.toFixed(2) +
+                  csvValue(
+                    touch.position
+                  ) +
                   "," +
 
-                  touch.yPercent.toFixed(2) +
+                  csvValue(
+                    touch.image
+                  ) +
                   "," +
 
-                  touch.touchWidth.toFixed(2) +
+                  csvValue(
+                    touch.xPercent !== undefined
+                      ? touch.xPercent.toFixed(2)
+                      : ""
+                  ) +
                   "," +
 
-                  touch.touchHeight.toFixed(2) +
+                  csvValue(
+                    touch.yPercent !== undefined
+                      ? touch.yPercent.toFixed(2)
+                      : ""
+                  ) +
                   "," +
 
-                  '"' +
-                  touch.pacificTime +
-                  '"' +
+                  csvValue(
+                    touch.touchWidth !== undefined
+                      ? touch.touchWidth.toFixed(2)
+                      : ""
+                  ) +
+                  "," +
+
+                  csvValue(
+                    touch.touchHeight !== undefined
+                      ? touch.touchHeight.toFixed(2)
+                      : ""
+                  ) +
+                  "," +
+
+                  csvValue(
+                    touch.pacificTime
+                  ) +
 
                   "\n";
 
@@ -808,7 +923,7 @@
 
 
     /* =========================
-       EVENTS
+       EVENT LISTENERS
        ========================= */
 
     document
@@ -852,18 +967,11 @@
 
 
     /* =========================
-       START WEBSITE
+       START
        ========================= */
 
     openDatabase()
       .then(() => {
-
-        /*
-          If the address contains
-          ?researcher, show the
-          researcher screen instead
-          of the experiment.
-        */
 
         const researcherMode =
           window.location.search
@@ -872,7 +980,9 @@
             );
 
 
-        if (researcherMode) {
+        if (
+          researcherMode
+        ) {
 
           document
             .getElementById(
