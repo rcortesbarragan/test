@@ -8,12 +8,20 @@
     content="width=device-width, initial-scale=1.0"
   >
 
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta
+    name="apple-mobile-web-app-capable"
+    content="yes"
+  >
+
+  <meta
+    name="apple-mobile-web-app-status-bar-style"
+    content="default"
+  >
 
   <title>Touch Study</title>
 
   <style>
+
     html, body {
       margin: 0;
       width: 100%;
@@ -21,6 +29,9 @@
       background: white;
       font-family: Arial, sans-serif;
     }
+
+
+    /* PARTICIPANT ID SCREEN */
 
     #startScreen {
       width: 100%;
@@ -42,6 +53,17 @@
       font-size: 22px;
       padding: 10px 25px;
     }
+
+    #researcherButton {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      font-size: 14px;
+      padding: 8px 12px;
+    }
+
+
+    /* STUDY SCREEN */
 
     #studyScreen {
       width: 100%;
@@ -69,6 +91,9 @@
       font-size: 18px;
     }
 
+
+    /* FINISHED SCREEN */
+
     #finishedScreen {
       display: none;
       width: 100%;
@@ -87,8 +112,12 @@
       font-size: 18px;
     }
 
+
+    /* RESEARCHER SCREEN */
+
     #researcherScreen {
       display: none;
+      width: 100%;
       min-height: 100%;
       box-sizing: border-box;
       padding: 50px;
@@ -107,11 +136,20 @@
     #exportButton {
       padding: 14px 24px;
       font-size: 18px;
+      margin-right: 10px;
     }
+
+    #backButton {
+      padding: 14px 24px;
+      font-size: 18px;
+    }
+
   </style>
 </head>
 
+
 <body>
+
 
   <!-- PARTICIPANT ID SCREEN -->
 
@@ -128,6 +166,10 @@
 
     <button id="startButton">
       Start
+    </button>
+
+    <button id="researcherButton">
+      Researcher
     </button>
 
   </div>
@@ -183,6 +225,10 @@
       Export All Data
     </button>
 
+    <button id="backButton">
+      Back
+    </button>
+
   </div>
 
 
@@ -201,7 +247,7 @@
 
 
     /* =========================
-       CURRENT SESSION
+       SESSION
        ========================= */
 
     let participantID = "";
@@ -312,8 +358,7 @@
                 db.createObjectStore(
                   "sessions",
                   {
-                    keyPath:
-                      "sessionID"
+                    keyPath: "sessionID"
                   }
                 );
 
@@ -380,7 +425,7 @@
 
 
     /* =========================
-       BUILD CURRENT SESSION
+       SESSION RECORD
        ========================= */
 
     function buildSessionRecord() {
@@ -431,7 +476,7 @@
 
 
     /* =========================
-       SAVE CURRENT SESSION
+       SAVE SESSION
        ========================= */
 
     function saveCurrentSession() {
@@ -472,9 +517,7 @@
 
           transaction.oncomplete =
             function() {
-
               resolve();
-
             };
 
 
@@ -540,11 +583,6 @@
 
       try {
 
-        /*
-          Save immediately, before the
-          participant even sees Trial 1.
-        */
-
         await saveCurrentSession();
 
       }
@@ -584,7 +622,7 @@
 
 
     /* =========================
-       SHOW CURRENT TRIAL
+       SHOW TRIAL
        ========================= */
 
     function showPage() {
@@ -692,10 +730,6 @@
       });
 
 
-      /*
-        Save after every touch.
-      */
-
       try {
 
         await saveCurrentSession();
@@ -705,7 +739,7 @@
       catch (error) {
 
         console.error(
-          "Touch was recorded in memory but persistent save failed:",
+          "Persistent touch save failed:",
           error
         );
 
@@ -715,15 +749,10 @@
 
 
     /* =========================
-       NEXT TRIAL / FINISH
+       NEXT / FINISH
        ========================= */
 
     async function nextPage() {
-
-      /*
-        Prevent accidental double taps
-        on the Next button.
-      */
 
       const nextButton =
         document.getElementById(
@@ -739,10 +768,6 @@
         currentPage === 0
       ) {
 
-        /*
-          Save Trial 1 before moving on.
-        */
-
         try {
 
           await saveCurrentSession();
@@ -755,8 +780,6 @@
             "The data could not be saved. Please tell the researcher."
           );
 
-          console.error(error);
-
           nextButton.disabled =
             false;
 
@@ -767,14 +790,8 @@
 
         currentPage = 1;
 
-
         showPage();
 
-
-        /*
-          Save again so the database
-          knows Trial 2 has begun.
-        */
 
         try {
 
@@ -797,20 +814,11 @@
       }
 
 
-      /*
-        Trial 2 is finished.
-      */
-
       sessionCompleted =
         true;
 
 
       try {
-
-        /*
-          Finished will not appear until
-          IndexedDB confirms this save.
-        */
 
         await saveCurrentSession();
 
@@ -843,9 +851,6 @@
         );
 
 
-        console.error(error);
-
-
         nextButton.disabled =
           false;
 
@@ -855,7 +860,7 @@
 
 
     /* =========================
-       GET ALL SESSIONS
+       GET STORED SESSIONS
        ========================= */
 
     function getAllSessions() {
@@ -906,7 +911,70 @@
 
 
     /* =========================
-       RESEARCHER COUNT
+       RESEARCHER SCREEN
+       ========================= */
+
+    async function showResearcherScreen() {
+
+      document
+        .getElementById(
+          "startScreen"
+        )
+        .style.display =
+        "none";
+
+
+      document
+        .getElementById(
+          "studyScreen"
+        )
+        .style.display =
+        "none";
+
+
+      document
+        .getElementById(
+          "finishedScreen"
+        )
+        .style.display =
+        "none";
+
+
+      document
+        .getElementById(
+          "researcherScreen"
+        )
+        .style.display =
+        "block";
+
+
+      await updateSessionCount();
+
+    }
+
+
+    function leaveResearcherScreen() {
+
+      document
+        .getElementById(
+          "researcherScreen"
+        )
+        .style.display =
+        "none";
+
+
+      document
+        .getElementById(
+          "startScreen"
+        )
+        .style.display =
+        "flex";
+
+    }
+
+
+    /* =========================
+       SESSION COUNT
        ========================= */
 
     async function updateSessionCount() {
@@ -972,7 +1040,7 @@
 
 
     /* =========================
-       EXPORT ALL DATA
+       EXPORT DATA
        ========================= */
 
     async function exportAllData() {
@@ -1042,43 +1110,14 @@
 
             csv +=
 
-              csvValue(
-                participant
-              ) + "," +
-
-              csvValue(
-                session.sessionID
-              ) + "," +
-
-              csvValue(
-                completed
-              ) + "," +
-
-              csvValue(
-                session.completedPacificTime ||
-                ""
-              ) + "," +
-
-              csvValue(
-                session.trial1Left ||
-                ""
-              ) + "," +
-
-              csvValue(
-                session.trial1Right ||
-                ""
-              ) + "," +
-
-              csvValue(
-                session.trial2Left ||
-                ""
-              ) + "," +
-
-              csvValue(
-                session.trial2Right ||
-                ""
-              ) + "," +
-
+              csvValue(participant) + "," +
+              csvValue(session.sessionID) + "," +
+              csvValue(completed) + "," +
+              csvValue(session.completedPacificTime || "") + "," +
+              csvValue(session.trial1Left || "") + "," +
+              csvValue(session.trial1Right || "") + "," +
+              csvValue(session.trial2Left || "") + "," +
+              csvValue(session.trial2Right || "") + "," +
               '""' + "," +
               '""' + "," +
               '""' + "," +
@@ -1087,7 +1126,6 @@
               '""' + "," +
               '""' + "," +
               '""' +
-
               "\n";
 
           }
@@ -1099,84 +1137,39 @@
 
                 csv +=
 
-                  csvValue(
-                    participant
-                  ) + "," +
+                  csvValue(participant) + "," +
+                  csvValue(session.sessionID) + "," +
+                  csvValue(completed) + "," +
+                  csvValue(session.completedPacificTime || "") + "," +
+                  csvValue(session.trial1Left || "") + "," +
+                  csvValue(session.trial1Right || "") + "," +
+                  csvValue(session.trial2Left || "") + "," +
+                  csvValue(session.trial2Right || "") + "," +
+                  csvValue(touch.trial) + "," +
+                  csvValue(touch.position) + "," +
+                  csvValue(touch.image) + "," +
 
                   csvValue(
-                    session.sessionID
-                  ) + "," +
-
-                  csvValue(
-                    completed
-                  ) + "," +
-
-                  csvValue(
-                    session.completedPacificTime ||
-                    ""
-                  ) + "," +
-
-                  csvValue(
-                    session.trial1Left ||
-                    ""
-                  ) + "," +
-
-                  csvValue(
-                    session.trial1Right ||
-                    ""
-                  ) + "," +
-
-                  csvValue(
-                    session.trial2Left ||
-                    ""
-                  ) + "," +
-
-                  csvValue(
-                    session.trial2Right ||
-                    ""
-                  ) + "," +
-
-                  csvValue(
-                    touch.trial
-                  ) + "," +
-
-                  csvValue(
-                    touch.position
-                  ) + "," +
-
-                  csvValue(
-                    touch.image
-                  ) + "," +
-
-                  csvValue(
-                    touch.xPercent !==
-                    undefined
-                      ? touch.xPercent
-                          .toFixed(2)
+                    touch.xPercent !== undefined
+                      ? touch.xPercent.toFixed(2)
                       : ""
                   ) + "," +
 
                   csvValue(
-                    touch.yPercent !==
-                    undefined
-                      ? touch.yPercent
-                          .toFixed(2)
+                    touch.yPercent !== undefined
+                      ? touch.yPercent.toFixed(2)
                       : ""
                   ) + "," +
 
                   csvValue(
-                    touch.touchWidth !==
-                    undefined
-                      ? touch.touchWidth
-                          .toFixed(2)
+                    touch.touchWidth !== undefined
+                      ? touch.touchWidth.toFixed(2)
                       : ""
                   ) + "," +
 
                   csvValue(
-                    touch.touchHeight !==
-                    undefined
-                      ? touch.touchHeight
-                          .toFixed(2)
+                    touch.touchHeight !== undefined
+                      ? touch.touchHeight.toFixed(2)
                       : ""
                   ) + "," +
 
@@ -1237,7 +1230,7 @@
 
 
     /* =========================
-       EVENT LISTENERS
+       BUTTONS / EVENTS
        ========================= */
 
     document
@@ -1247,6 +1240,26 @@
       .addEventListener(
         "click",
         startStudy
+      );
+
+
+    document
+      .getElementById(
+        "researcherButton"
+      )
+      .addEventListener(
+        "click",
+        showResearcherScreen
+      );
+
+
+    document
+      .getElementById(
+        "backButton"
+      )
+      .addEventListener(
+        "click",
+        leaveResearcherScreen
       );
 
 
@@ -1291,44 +1304,10 @@
 
 
     /* =========================
-       START APP
+       OPEN DATABASE
        ========================= */
 
     openDatabase()
-      .then(() => {
-
-        const researcherMode =
-          window.location.search
-            .includes(
-              "researcher"
-            );
-
-
-        if (
-          researcherMode
-        ) {
-
-          document
-            .getElementById(
-              "startScreen"
-            )
-            .style.display =
-            "none";
-
-
-          document
-            .getElementById(
-              "researcherScreen"
-            )
-            .style.display =
-            "block";
-
-
-          updateSessionCount();
-
-        }
-
-      })
       .catch(error => {
 
         alert(
