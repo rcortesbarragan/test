@@ -8,6 +8,9 @@
     content="width=device-width, initial-scale=1.0"
   >
 
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+
   <title>Touch Study</title>
 
   <style>
@@ -18,8 +21,6 @@
       background: white;
       font-family: Arial, sans-serif;
     }
-
-    /* PARTICIPANT ID SCREEN */
 
     #startScreen {
       width: 100%;
@@ -41,8 +42,6 @@
       font-size: 22px;
       padding: 10px 25px;
     }
-
-    /* STUDY SCREEN */
 
     #studyScreen {
       width: 100%;
@@ -70,18 +69,23 @@
       font-size: 18px;
     }
 
-    /* FINISHED SCREEN */
-
     #finishedScreen {
       display: none;
       width: 100%;
       height: 100%;
+      flex-direction: column;
       justify-content: center;
       align-items: center;
+      gap: 15px;
+    }
+
+    #finishedScreen h1 {
       font-size: 30px;
     }
 
-    /* RESEARCHER SCREEN */
+    #savedMessage {
+      font-size: 18px;
+    }
 
     #researcherScreen {
       display: none;
@@ -107,11 +111,9 @@
   </style>
 </head>
 
-
 <body>
 
-
-  <!-- PARTICIPANT ID -->
+  <!-- PARTICIPANT ID SCREEN -->
 
   <div id="startScreen">
 
@@ -131,7 +133,7 @@
   </div>
 
 
-  <!-- STUDY -->
+  <!-- STUDY SCREEN -->
 
   <div id="studyScreen">
 
@@ -154,14 +156,20 @@
   </div>
 
 
-  <!-- FINISHED -->
+  <!-- FINISHED SCREEN -->
 
   <div id="finishedScreen">
-    Finished
+
+    <h1>Finished</h1>
+
+    <div id="savedMessage">
+      Data saved.
+    </div>
+
   </div>
 
 
-  <!-- RESEARCHER -->
+  <!-- RESEARCHER SCREEN -->
 
   <div id="researcherScreen">
 
@@ -196,9 +204,16 @@
        CURRENT SESSION
        ========================= */
 
+    let participantID = "";
+
+    let currentPage = 0;
+
+    let sessionStarted = false;
+
+    let sessionCompleted = false;
+
     const touchData = [];
 
-    let participantID = "";
 
     const sessionID =
       "session-" +
@@ -207,104 +222,6 @@
       Math.random()
         .toString(36)
         .substring(2, 8);
-
-
-    /* =========================
-       DATABASE
-       ========================= */
-
-    let database = null;
-
-
-    function openDatabase() {
-
-      return new Promise((resolve, reject) => {
-
-        const request =
-          indexedDB.open(
-            "TouchStudyDatabase",
-            1
-          );
-
-
-        request.onupgradeneeded =
-          function(event) {
-
-            const db =
-              event.target.result;
-
-            if (
-              !db.objectStoreNames.contains(
-                "sessions"
-              )
-            ) {
-
-              db.createObjectStore(
-                "sessions",
-                {
-                  keyPath: "sessionID"
-                }
-              );
-
-            }
-
-          };
-
-
-        request.onsuccess =
-          function(event) {
-
-            database =
-              event.target.result;
-
-            resolve();
-
-          };
-
-
-        request.onerror =
-          function(event) {
-
-            reject(
-              event.target.error
-            );
-
-          };
-
-      });
-
-    }
-
-
-    /* =========================
-       PACIFIC TIME
-       ========================= */
-
-    function getPacificTime() {
-
-      return new Intl.DateTimeFormat(
-        "en-US",
-        {
-          timeZone:
-            "America/Los_Angeles",
-
-          year: "numeric",
-          month: "2-digit",
-          day: "2-digit",
-
-          hour: "2-digit",
-          minute: "2-digit",
-          second: "2-digit",
-
-          fractionalSecondDigits: 3,
-
-          hour12: false,
-
-          timeZoneName: "short"
-        }
-      ).format(new Date());
-
-    }
 
 
     /* =========================
@@ -360,14 +277,241 @@
     ];
 
 
-    let currentPage = 0;
+    /* =========================
+       DATABASE
+       ========================= */
+
+    let database = null;
+
+
+    function openDatabase() {
+
+      return new Promise(
+        (resolve, reject) => {
+
+          const request =
+            indexedDB.open(
+              "TouchStudyDatabase",
+              1
+            );
+
+
+          request.onupgradeneeded =
+            function(event) {
+
+              const db =
+                event.target.result;
+
+
+              if (
+                !db.objectStoreNames.contains(
+                  "sessions"
+                )
+              ) {
+
+                db.createObjectStore(
+                  "sessions",
+                  {
+                    keyPath:
+                      "sessionID"
+                  }
+                );
+
+              }
+
+            };
+
+
+          request.onsuccess =
+            function(event) {
+
+              database =
+                event.target.result;
+
+              resolve();
+
+            };
+
+
+          request.onerror =
+            function(event) {
+
+              reject(
+                event.target.error
+              );
+
+            };
+
+        }
+      );
+
+    }
 
 
     /* =========================
-       START PARTICIPANT
+       PACIFIC TIME
        ========================= */
 
-    function startStudy() {
+    function getPacificTime() {
+
+      return new Intl.DateTimeFormat(
+        "en-US",
+        {
+          timeZone:
+            "America/Los_Angeles",
+
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+
+          fractionalSecondDigits: 3,
+
+          hour12: false,
+
+          timeZoneName: "short"
+        }
+      ).format(new Date());
+
+    }
+
+
+    /* =========================
+       BUILD CURRENT SESSION
+       ========================= */
+
+    function buildSessionRecord() {
+
+      return {
+
+        sessionID:
+          sessionID,
+
+        participantID:
+          participantID,
+
+        started:
+          sessionStarted,
+
+        completed:
+          sessionCompleted,
+
+        currentTrial:
+          currentPage + 1,
+
+        trial1Left:
+          pages[0][0],
+
+        trial1Right:
+          pages[0][1],
+
+        trial2Left:
+          pages[1][0],
+
+        trial2Right:
+          pages[1][1],
+
+        lastSavedPacificTime:
+          getPacificTime(),
+
+        completedPacificTime:
+          sessionCompleted
+            ? getPacificTime()
+            : "",
+
+        touches:
+          [...touchData]
+
+      };
+
+    }
+
+
+    /* =========================
+       SAVE CURRENT SESSION
+       ========================= */
+
+    function saveCurrentSession() {
+
+      return new Promise(
+        (resolve, reject) => {
+
+          if (!database) {
+
+            reject(
+              new Error(
+                "Database is not open."
+              )
+            );
+
+            return;
+
+          }
+
+
+          const transaction =
+            database.transaction(
+              ["sessions"],
+              "readwrite"
+            );
+
+
+          const store =
+            transaction.objectStore(
+              "sessions"
+            );
+
+
+          store.put(
+            buildSessionRecord()
+          );
+
+
+          transaction.oncomplete =
+            function() {
+
+              resolve();
+
+            };
+
+
+          transaction.onerror =
+            function(event) {
+
+              reject(
+                event.target.error ||
+                transaction.error
+              );
+
+            };
+
+
+          transaction.onabort =
+            function() {
+
+              reject(
+                transaction.error ||
+                new Error(
+                  "Database save was aborted."
+                )
+              );
+
+            };
+
+        }
+      );
+
+    }
+
+
+    /* =========================
+       START STUDY
+       ========================= */
+
+    async function startStudy() {
 
       participantID =
         document
@@ -378,11 +522,40 @@
           .trim();
 
 
-      if (participantID === "") {
+      if (
+        participantID === ""
+      ) {
 
         alert(
           "Please enter a participant ID."
         );
+
+        return;
+
+      }
+
+
+      sessionStarted = true;
+
+
+      try {
+
+        /*
+          Save immediately, before the
+          participant even sees Trial 1.
+        */
+
+        await saveCurrentSession();
+
+      }
+
+      catch (error) {
+
+        alert(
+          "The session could not be saved. Please tell the researcher."
+        );
+
+        console.error(error);
 
         return;
 
@@ -411,7 +584,7 @@
 
 
     /* =========================
-       SHOW TRIAL
+       SHOW CURRENT TRIAL
        ========================= */
 
     function showPage() {
@@ -438,7 +611,7 @@
        RECORD TOUCH
        ========================= */
 
-    function recordTouch(event) {
+    async function recordTouch(event) {
 
       event.preventDefault();
 
@@ -518,122 +691,61 @@
 
       });
 
-    }
 
+      /*
+        Save after every touch.
+      */
 
-    /* =========================
-       SAVE SESSION
-       ========================= */
+      try {
 
-    function saveSession() {
+        await saveCurrentSession();
 
-      return new Promise((resolve, reject) => {
+      }
 
-        const transaction =
-          database.transaction(
-            ["sessions"],
-            "readwrite"
-          );
+      catch (error) {
 
+        console.error(
+          "Touch was recorded in memory but persistent save failed:",
+          error
+        );
 
-        const store =
-          transaction.objectStore(
-            "sessions"
-          );
-
-
-        const session = {
-
-          sessionID:
-            sessionID,
-
-          participantID:
-            participantID,
-
-          completedPacificTime:
-            getPacificTime(),
-
-          trial1Left:
-            pages[0][0],
-
-          trial1Right:
-            pages[0][1],
-
-          trial2Left:
-            pages[1][0],
-
-          trial2Right:
-            pages[1][1],
-
-          touches:
-            touchData
-
-        };
-
-
-        const request =
-          store.put(session);
-
-
-        request.onsuccess =
-          function() {
-            resolve();
-          };
-
-
-        request.onerror =
-          function(event) {
-
-            reject(
-              event.target.error
-            );
-
-          };
-
-      });
+      }
 
     }
 
 
     /* =========================
-       NEXT TRIAL
+       NEXT TRIAL / FINISH
        ========================= */
 
     async function nextPage() {
 
-      currentPage++;
+      /*
+        Prevent accidental double taps
+        on the Next button.
+      */
+
+      const nextButton =
+        document.getElementById(
+          "nextButton"
+        );
+
+
+      nextButton.disabled =
+        true;
 
 
       if (
-        currentPage <
-        pages.length
+        currentPage === 0
       ) {
 
-        showPage();
-
-      }
-
-      else {
+        /*
+          Save Trial 1 before moving on.
+        */
 
         try {
 
-          await saveSession();
-
-
-          document
-            .getElementById(
-              "studyScreen"
-            )
-            .style.display =
-            "none";
-
-
-          document
-            .getElementById(
-              "finishedScreen"
-            )
-            .style.display =
-            "flex";
+          await saveCurrentSession();
 
         }
 
@@ -645,7 +757,97 @@
 
           console.error(error);
 
+          nextButton.disabled =
+            false;
+
+          return;
+
         }
+
+
+        currentPage = 1;
+
+
+        showPage();
+
+
+        /*
+          Save again so the database
+          knows Trial 2 has begun.
+        */
+
+        try {
+
+          await saveCurrentSession();
+
+        }
+
+        catch (error) {
+
+          console.error(error);
+
+        }
+
+
+        nextButton.disabled =
+          false;
+
+        return;
+
+      }
+
+
+      /*
+        Trial 2 is finished.
+      */
+
+      sessionCompleted =
+        true;
+
+
+      try {
+
+        /*
+          Finished will not appear until
+          IndexedDB confirms this save.
+        */
+
+        await saveCurrentSession();
+
+
+        document
+          .getElementById(
+            "studyScreen"
+          )
+          .style.display =
+          "none";
+
+
+        document
+          .getElementById(
+            "finishedScreen"
+          )
+          .style.display =
+          "flex";
+
+      }
+
+      catch (error) {
+
+        sessionCompleted =
+          false;
+
+
+        alert(
+          "The session could not be saved. Please tell the researcher."
+        );
+
+
+        console.error(error);
+
+
+        nextButton.disabled =
+          false;
 
       }
 
@@ -653,56 +855,58 @@
 
 
     /* =========================
-       GET STORED SESSIONS
+       GET ALL SESSIONS
        ========================= */
 
     function getAllSessions() {
 
-      return new Promise((resolve, reject) => {
+      return new Promise(
+        (resolve, reject) => {
 
-        const transaction =
-          database.transaction(
-            ["sessions"],
-            "readonly"
-          );
-
-
-        const store =
-          transaction.objectStore(
-            "sessions"
-          );
-
-
-        const request =
-          store.getAll();
-
-
-        request.onsuccess =
-          function() {
-
-            resolve(
-              request.result
+          const transaction =
+            database.transaction(
+              ["sessions"],
+              "readonly"
             );
 
-          };
 
-
-        request.onerror =
-          function(event) {
-
-            reject(
-              event.target.error
+          const store =
+            transaction.objectStore(
+              "sessions"
             );
 
-          };
 
-      });
+          const request =
+            store.getAll();
+
+
+          request.onsuccess =
+            function() {
+
+              resolve(
+                request.result
+              );
+
+            };
+
+
+          request.onerror =
+            function(event) {
+
+              reject(
+                event.target.error
+              );
+
+            };
+
+        }
+      );
 
     }
 
 
     /* =========================
-       SESSION COUNT
+       RESEARCHER COUNT
        ========================= */
 
     async function updateSessionCount() {
@@ -711,14 +915,22 @@
         await getAllSessions();
 
 
+      const completedSessions =
+        sessions.filter(
+          session =>
+            session.completed === true ||
+            session.completed === undefined
+        );
+
+
       document
         .getElementById(
           "sessionCount"
         )
         .textContent =
-        sessions.length +
+        completedSessions.length +
         (
-          sessions.length === 1
+          completedSessions.length === 1
             ? " completed session stored"
             : " completed sessions stored"
         );
@@ -727,7 +939,7 @@
 
 
     /* =========================
-       CSV SAFE VALUES
+       CSV HELPER
        ========================= */
 
     function csvValue(value) {
@@ -750,9 +962,11 @@
           );
 
 
-      return '"' +
+      return (
+        '"' +
         text +
-        '"';
+        '"'
+      );
 
     }
 
@@ -783,6 +997,7 @@
       let csv =
         "participantID," +
         "sessionID," +
+        "completed," +
         "completedPacificTime," +
         "trial1Left," +
         "trial1Right," +
@@ -798,94 +1013,37 @@
         "touchPacificTime\n";
 
 
-      sessions.forEach(session => {
+      sessions.forEach(
+        session => {
 
-        /*
-          Older sessions were created
-          before Participant ID and/or
-          stimulus-position recording.
-          Missing values remain blank.
-        */
-
-        const storedParticipantID =
-          session.participantID || "";
-
-        const trial1Left =
-          session.trial1Left || "";
-
-        const trial1Right =
-          session.trial1Right || "";
-
-        const trial2Left =
-          session.trial2Left || "";
-
-        const trial2Right =
-          session.trial2Right || "";
+          const touches =
+            Array.isArray(
+              session.touches
+            )
+              ? session.touches
+              : [];
 
 
-        const touches =
-          Array.isArray(
-            session.touches
-          )
-            ? session.touches
-            : [];
+          const participant =
+            session.participantID ||
+            "";
 
 
-        if (
-          touches.length === 0
-        ) {
+          const completed =
+            session.completed ===
+            undefined
+              ? true
+              : session.completed;
 
-          csv +=
 
-            csvValue(
-              storedParticipantID
-            ) + "," +
-
-            csvValue(
-              session.sessionID
-            ) + "," +
-
-            csvValue(
-              session.completedPacificTime
-            ) + "," +
-
-            csvValue(
-              trial1Left
-            ) + "," +
-
-            csvValue(
-              trial1Right
-            ) + "," +
-
-            csvValue(
-              trial2Left
-            ) + "," +
-
-            csvValue(
-              trial2Right
-            ) + "," +
-
-            '""' + "," +
-            '""' + "," +
-            '""' + "," +
-            '""' + "," +
-            '""' + "," +
-            '""' + "," +
-            '""' + "," +
-            '""' +
-
-            "\n";
-
-        }
-
-        else {
-
-          touches.forEach(touch => {
+          if (
+            touches.length === 0
+          ) {
 
             csv +=
 
               csvValue(
-                storedParticipantID
+                participant
               ) + "," +
 
               csvValue(
@@ -893,72 +1051,149 @@
               ) + "," +
 
               csvValue(
-                session.completedPacificTime
+                completed
               ) + "," +
 
               csvValue(
-                trial1Left
+                session.completedPacificTime ||
+                ""
               ) + "," +
 
               csvValue(
-                trial1Right
+                session.trial1Left ||
+                ""
               ) + "," +
 
               csvValue(
-                trial2Left
+                session.trial1Right ||
+                ""
               ) + "," +
 
               csvValue(
-                trial2Right
+                session.trial2Left ||
+                ""
               ) + "," +
 
               csvValue(
-                touch.trial
+                session.trial2Right ||
+                ""
               ) + "," +
 
-              csvValue(
-                touch.position
-              ) + "," +
-
-              csvValue(
-                touch.image
-              ) + "," +
-
-              csvValue(
-                touch.xPercent !== undefined
-                  ? touch.xPercent.toFixed(2)
-                  : ""
-              ) + "," +
-
-              csvValue(
-                touch.yPercent !== undefined
-                  ? touch.yPercent.toFixed(2)
-                  : ""
-              ) + "," +
-
-              csvValue(
-                touch.touchWidth !== undefined
-                  ? touch.touchWidth.toFixed(2)
-                  : ""
-              ) + "," +
-
-              csvValue(
-                touch.touchHeight !== undefined
-                  ? touch.touchHeight.toFixed(2)
-                  : ""
-              ) + "," +
-
-              csvValue(
-                touch.pacificTime
-              ) +
+              '""' + "," +
+              '""' + "," +
+              '""' + "," +
+              '""' + "," +
+              '""' + "," +
+              '""' + "," +
+              '""' + "," +
+              '""' +
 
               "\n";
 
-          });
+          }
+
+          else {
+
+            touches.forEach(
+              touch => {
+
+                csv +=
+
+                  csvValue(
+                    participant
+                  ) + "," +
+
+                  csvValue(
+                    session.sessionID
+                  ) + "," +
+
+                  csvValue(
+                    completed
+                  ) + "," +
+
+                  csvValue(
+                    session.completedPacificTime ||
+                    ""
+                  ) + "," +
+
+                  csvValue(
+                    session.trial1Left ||
+                    ""
+                  ) + "," +
+
+                  csvValue(
+                    session.trial1Right ||
+                    ""
+                  ) + "," +
+
+                  csvValue(
+                    session.trial2Left ||
+                    ""
+                  ) + "," +
+
+                  csvValue(
+                    session.trial2Right ||
+                    ""
+                  ) + "," +
+
+                  csvValue(
+                    touch.trial
+                  ) + "," +
+
+                  csvValue(
+                    touch.position
+                  ) + "," +
+
+                  csvValue(
+                    touch.image
+                  ) + "," +
+
+                  csvValue(
+                    touch.xPercent !==
+                    undefined
+                      ? touch.xPercent
+                          .toFixed(2)
+                      : ""
+                  ) + "," +
+
+                  csvValue(
+                    touch.yPercent !==
+                    undefined
+                      ? touch.yPercent
+                          .toFixed(2)
+                      : ""
+                  ) + "," +
+
+                  csvValue(
+                    touch.touchWidth !==
+                    undefined
+                      ? touch.touchWidth
+                          .toFixed(2)
+                      : ""
+                  ) + "," +
+
+                  csvValue(
+                    touch.touchHeight !==
+                    undefined
+                      ? touch.touchHeight
+                          .toFixed(2)
+                      : ""
+                  ) + "," +
+
+                  csvValue(
+                    touch.pacificTime ||
+                    ""
+                  ) +
+
+                  "\n";
+
+              }
+            );
+
+          }
 
         }
-
-      });
+      );
 
 
       const blob =
@@ -1002,7 +1237,7 @@
 
 
     /* =========================
-       EVENTS
+       EVENT LISTENERS
        ========================= */
 
     document
@@ -1056,7 +1291,7 @@
 
 
     /* =========================
-       START WEBSITE
+       START APP
        ========================= */
 
     openDatabase()
