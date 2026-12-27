@@ -19,6 +19,31 @@
       font-family: Arial, sans-serif;
     }
 
+    /* PARTICIPANT ID SCREEN */
+
+    #startScreen {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 15px;
+    }
+
+    #participantID {
+      font-size: 22px;
+      padding: 10px;
+      width: 220px;
+    }
+
+    #startButton {
+      font-size: 22px;
+      padding: 10px 25px;
+    }
+
+    /* STUDY SCREEN */
+
     #studyScreen {
       width: 100%;
       height: 100%;
@@ -45,6 +70,8 @@
       font-size: 18px;
     }
 
+    /* FINISHED SCREEN */
+
     #finishedScreen {
       display: none;
       width: 100%;
@@ -53,6 +80,8 @@
       align-items: center;
       font-size: 30px;
     }
+
+    /* RESEARCHER SCREEN */
 
     #researcherScreen {
       display: none;
@@ -82,7 +111,27 @@
 <body>
 
 
-  <!-- STUDY SCREEN -->
+  <!-- PARTICIPANT ID -->
+
+  <div id="startScreen">
+
+    <h1>Participant ID</h1>
+
+    <input
+      id="participantID"
+      type="text"
+      placeholder="Enter ID"
+      autocomplete="off"
+    >
+
+    <button id="startButton">
+      Start
+    </button>
+
+  </div>
+
+
+  <!-- STUDY -->
 
   <div id="studyScreen">
 
@@ -105,14 +154,14 @@
   </div>
 
 
-  <!-- FINISHED SCREEN -->
+  <!-- FINISHED -->
 
   <div id="finishedScreen">
     Finished
   </div>
 
 
-  <!-- RESEARCHER SCREEN -->
+  <!-- RESEARCHER -->
 
   <div id="researcherScreen">
 
@@ -132,7 +181,7 @@
   <script>
 
     /* =========================
-       STIMULUS IMAGES
+       STIMULI
        ========================= */
 
     const images = [
@@ -148,6 +197,8 @@
        ========================= */
 
     const touchData = [];
+
+    let participantID = "";
 
     const sessionID =
       "session-" +
@@ -167,63 +218,60 @@
 
     function openDatabase() {
 
-      return new Promise(
-        (resolve, reject) => {
+      return new Promise((resolve, reject) => {
 
-          const request =
-            indexedDB.open(
-              "TouchStudyDatabase",
-              1
-            );
-
-
-          request.onupgradeneeded =
-            function(event) {
-
-              const db =
-                event.target.result;
+        const request =
+          indexedDB.open(
+            "TouchStudyDatabase",
+            1
+          );
 
 
-              if (
-                !db.objectStoreNames.contains(
-                  "sessions"
-                )
-              ) {
+        request.onupgradeneeded =
+          function(event) {
 
-                db.createObjectStore(
-                  "sessions",
-                  {
-                    keyPath: "sessionID"
-                  }
-                );
+            const db =
+              event.target.result;
 
-              }
+            if (
+              !db.objectStoreNames.contains(
+                "sessions"
+              )
+            ) {
 
-            };
-
-
-          request.onsuccess =
-            function(event) {
-
-              database =
-                event.target.result;
-
-              resolve();
-
-            };
-
-
-          request.onerror =
-            function(event) {
-
-              reject(
-                event.target.error
+              db.createObjectStore(
+                "sessions",
+                {
+                  keyPath: "sessionID"
+                }
               );
 
-            };
+            }
 
-        }
-      );
+          };
+
+
+        request.onsuccess =
+          function(event) {
+
+            database =
+              event.target.result;
+
+            resolve();
+
+          };
+
+
+        request.onerror =
+          function(event) {
+
+            reject(
+              event.target.error
+            );
+
+          };
+
+      });
 
     }
 
@@ -277,7 +325,6 @@
             (i + 1)
           );
 
-
         [
           array[i],
           array[j]
@@ -317,19 +364,70 @@
 
 
     /* =========================
-       SHOW PAGE
+       START PARTICIPANT
+       ========================= */
+
+    function startStudy() {
+
+      participantID =
+        document
+          .getElementById(
+            "participantID"
+          )
+          .value
+          .trim();
+
+
+      if (participantID === "") {
+
+        alert(
+          "Please enter a participant ID."
+        );
+
+        return;
+
+      }
+
+
+      document
+        .getElementById(
+          "startScreen"
+        )
+        .style.display =
+        "none";
+
+
+      document
+        .getElementById(
+          "studyScreen"
+        )
+        .style.display =
+        "flex";
+
+
+      showPage();
+
+    }
+
+
+    /* =========================
+       SHOW TRIAL
        ========================= */
 
     function showPage() {
 
       document
-        .getElementById("leftImage")
+        .getElementById(
+          "leftImage"
+        )
         .src =
         pages[currentPage][0];
 
 
       document
-        .getElementById("rightImage")
+        .getElementById(
+          "rightImage"
+        )
         .src =
         pages[currentPage][1];
 
@@ -391,6 +489,9 @@
 
       touchData.push({
 
+        participant:
+          participantID,
+
         trial:
           currentPage + 1,
 
@@ -426,77 +527,76 @@
 
     function saveSession() {
 
-      return new Promise(
-        (resolve, reject) => {
+      return new Promise((resolve, reject) => {
 
-          const transaction =
-            database.transaction(
-              ["sessions"],
-              "readwrite"
-            );
-
-
-          const store =
-            transaction.objectStore(
-              "sessions"
-            );
+        const transaction =
+          database.transaction(
+            ["sessions"],
+            "readwrite"
+          );
 
 
-          const session = {
+        const store =
+          transaction.objectStore(
+            "sessions"
+          );
 
-            sessionID:
-              sessionID,
 
-            completedPacificTime:
-              getPacificTime(),
+        const session = {
 
-            trial1Left:
-              pages[0][0],
+          sessionID:
+            sessionID,
 
-            trial1Right:
-              pages[0][1],
+          participantID:
+            participantID,
 
-            trial2Left:
-              pages[1][0],
+          completedPacificTime:
+            getPacificTime(),
 
-            trial2Right:
-              pages[1][1],
+          trial1Left:
+            pages[0][0],
 
-            touches:
-              touchData
+          trial1Right:
+            pages[0][1],
 
+          trial2Left:
+            pages[1][0],
+
+          trial2Right:
+            pages[1][1],
+
+          touches:
+            touchData
+
+        };
+
+
+        const request =
+          store.put(session);
+
+
+        request.onsuccess =
+          function() {
+            resolve();
           };
 
 
-          const request =
-            store.put(session);
+        request.onerror =
+          function(event) {
 
+            reject(
+              event.target.error
+            );
 
-          request.onsuccess =
-            function() {
+          };
 
-              resolve();
-
-            };
-
-
-          request.onerror =
-            function(event) {
-
-              reject(
-                event.target.error
-              );
-
-            };
-
-        }
-      );
+      });
 
     }
 
 
     /* =========================
-       NEXT PAGE
+       NEXT TRIAL
        ========================= */
 
     async function nextPage() {
@@ -553,52 +653,50 @@
 
 
     /* =========================
-       GET ALL STORED SESSIONS
+       GET STORED SESSIONS
        ========================= */
 
     function getAllSessions() {
 
-      return new Promise(
-        (resolve, reject) => {
+      return new Promise((resolve, reject) => {
 
-          const transaction =
-            database.transaction(
-              ["sessions"],
-              "readonly"
+        const transaction =
+          database.transaction(
+            ["sessions"],
+            "readonly"
+          );
+
+
+        const store =
+          transaction.objectStore(
+            "sessions"
+          );
+
+
+        const request =
+          store.getAll();
+
+
+        request.onsuccess =
+          function() {
+
+            resolve(
+              request.result
             );
 
+          };
 
-          const store =
-            transaction.objectStore(
-              "sessions"
+
+        request.onerror =
+          function(event) {
+
+            reject(
+              event.target.error
             );
 
+          };
 
-          const request =
-            store.getAll();
-
-
-          request.onsuccess =
-            function() {
-
-              resolve(
-                request.result
-              );
-
-            };
-
-
-          request.onerror =
-            function(event) {
-
-              reject(
-                event.target.error
-              );
-
-            };
-
-        }
-      );
+      });
 
     }
 
@@ -629,7 +727,7 @@
 
 
     /* =========================
-       CSV-SAFE VALUE
+       CSV SAFE VALUES
        ========================= */
 
     function csvValue(value) {
@@ -683,6 +781,7 @@
 
 
       let csv =
+        "participantID," +
         "sessionID," +
         "completedPacificTime," +
         "trial1Left," +
@@ -699,187 +798,167 @@
         "touchPacificTime\n";
 
 
-      sessions.forEach(
-        session => {
+      sessions.forEach(session => {
+
+        /*
+          Older sessions were created
+          before Participant ID and/or
+          stimulus-position recording.
+          Missing values remain blank.
+        */
+
+        const storedParticipantID =
+          session.participantID || "";
+
+        const trial1Left =
+          session.trial1Left || "";
+
+        const trial1Right =
+          session.trial1Right || "";
+
+        const trial2Left =
+          session.trial2Left || "";
+
+        const trial2Right =
+          session.trial2Right || "";
 
 
-          /*
-            Safely read stimulus-position
-            information.
-
-            Older sessions may not contain
-            these fields, so they will
-            simply export as blank.
-          */
-
-          const trial1Left =
-            session.trial1Left || "";
-
-          const trial1Right =
-            session.trial1Right || "";
-
-          const trial2Left =
-            session.trial2Left || "";
-
-          const trial2Right =
-            session.trial2Right || "";
+        const touches =
+          Array.isArray(
+            session.touches
+          )
+            ? session.touches
+            : [];
 
 
-          const touches =
-            Array.isArray(
-              session.touches
-            )
-              ? session.touches
-              : [];
+        if (
+          touches.length === 0
+        ) {
 
+          csv +=
 
-          /*
-            Export completed sessions
-            even if there were no touches.
-          */
+            csvValue(
+              storedParticipantID
+            ) + "," +
 
-          if (
-            touches.length === 0
-          ) {
+            csvValue(
+              session.sessionID
+            ) + "," +
+
+            csvValue(
+              session.completedPacificTime
+            ) + "," +
+
+            csvValue(
+              trial1Left
+            ) + "," +
+
+            csvValue(
+              trial1Right
+            ) + "," +
+
+            csvValue(
+              trial2Left
+            ) + "," +
+
+            csvValue(
+              trial2Right
+            ) + "," +
+
+            '""' + "," +
+            '""' + "," +
+            '""' + "," +
+            '""' + "," +
+            '""' + "," +
+            '""' + "," +
+            '""' + "," +
+            '""' +
+
+            "\n";
+
+        }
+
+        else {
+
+          touches.forEach(touch => {
 
             csv +=
 
               csvValue(
+                storedParticipantID
+              ) + "," +
+
+              csvValue(
                 session.sessionID
-              ) +
-              "," +
+              ) + "," +
 
               csvValue(
                 session.completedPacificTime
-              ) +
-              "," +
+              ) + "," +
 
               csvValue(
                 trial1Left
-              ) +
-              "," +
+              ) + "," +
 
               csvValue(
                 trial1Right
-              ) +
-              "," +
+              ) + "," +
 
               csvValue(
                 trial2Left
-              ) +
-              "," +
+              ) + "," +
 
               csvValue(
                 trial2Right
-              ) +
-              "," +
+              ) + "," +
 
-              '""' + "," +
-              '""' + "," +
-              '""' + "," +
-              '""' + "," +
-              '""' + "," +
-              '""' + "," +
-              '""' + "," +
-              '""' +
+              csvValue(
+                touch.trial
+              ) + "," +
+
+              csvValue(
+                touch.position
+              ) + "," +
+
+              csvValue(
+                touch.image
+              ) + "," +
+
+              csvValue(
+                touch.xPercent !== undefined
+                  ? touch.xPercent.toFixed(2)
+                  : ""
+              ) + "," +
+
+              csvValue(
+                touch.yPercent !== undefined
+                  ? touch.yPercent.toFixed(2)
+                  : ""
+              ) + "," +
+
+              csvValue(
+                touch.touchWidth !== undefined
+                  ? touch.touchWidth.toFixed(2)
+                  : ""
+              ) + "," +
+
+              csvValue(
+                touch.touchHeight !== undefined
+                  ? touch.touchHeight.toFixed(2)
+                  : ""
+              ) + "," +
+
+              csvValue(
+                touch.pacificTime
+              ) +
 
               "\n";
 
-          }
-
-          else {
-
-            touches.forEach(
-              touch => {
-
-                csv +=
-
-                  csvValue(
-                    session.sessionID
-                  ) +
-                  "," +
-
-                  csvValue(
-                    session.completedPacificTime
-                  ) +
-                  "," +
-
-                  csvValue(
-                    trial1Left
-                  ) +
-                  "," +
-
-                  csvValue(
-                    trial1Right
-                  ) +
-                  "," +
-
-                  csvValue(
-                    trial2Left
-                  ) +
-                  "," +
-
-                  csvValue(
-                    trial2Right
-                  ) +
-                  "," +
-
-                  csvValue(
-                    touch.trial
-                  ) +
-                  "," +
-
-                  csvValue(
-                    touch.position
-                  ) +
-                  "," +
-
-                  csvValue(
-                    touch.image
-                  ) +
-                  "," +
-
-                  csvValue(
-                    touch.xPercent !== undefined
-                      ? touch.xPercent.toFixed(2)
-                      : ""
-                  ) +
-                  "," +
-
-                  csvValue(
-                    touch.yPercent !== undefined
-                      ? touch.yPercent.toFixed(2)
-                      : ""
-                  ) +
-                  "," +
-
-                  csvValue(
-                    touch.touchWidth !== undefined
-                      ? touch.touchWidth.toFixed(2)
-                      : ""
-                  ) +
-                  "," +
-
-                  csvValue(
-                    touch.touchHeight !== undefined
-                      ? touch.touchHeight.toFixed(2)
-                      : ""
-                  ) +
-                  "," +
-
-                  csvValue(
-                    touch.pacificTime
-                  ) +
-
-                  "\n";
-
-              }
-            );
-
-          }
+          });
 
         }
-      );
+
+      });
 
 
       const blob =
@@ -923,8 +1002,18 @@
 
 
     /* =========================
-       EVENT LISTENERS
+       EVENTS
        ========================= */
+
+    document
+      .getElementById(
+        "startButton"
+      )
+      .addEventListener(
+        "click",
+        startStudy
+      );
+
 
     document
       .getElementById(
@@ -967,7 +1056,7 @@
 
 
     /* =========================
-       START
+       START WEBSITE
        ========================= */
 
     openDatabase()
@@ -986,6 +1075,14 @@
 
           document
             .getElementById(
+              "startScreen"
+            )
+            .style.display =
+            "none";
+
+
+          document
+            .getElementById(
               "researcherScreen"
             )
             .style.display =
@@ -993,20 +1090,6 @@
 
 
           updateSessionCount();
-
-        }
-
-        else {
-
-          document
-            .getElementById(
-              "studyScreen"
-            )
-            .style.display =
-            "flex";
-
-
-          showPage();
 
         }
 
