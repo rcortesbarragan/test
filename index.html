@@ -11,7 +11,6 @@
   <title>Touch Study</title>
 
   <style>
-
     html, body {
       margin: 0;
       width: 100%;
@@ -50,29 +49,15 @@
       display: none;
       width: 100%;
       height: 100%;
-      flex-direction: column;
       justify-content: center;
       align-items: center;
-      gap: 25px;
-    }
-
-    #finishedScreen h1 {
       font-size: 30px;
     }
-
-    #downloadButton {
-      padding: 12px 22px;
-      font-size: 18px;
-    }
-
   </style>
 </head>
 
 
 <body>
-
-
-  <!-- STUDY SCREEN -->
 
   <div id="studyScreen">
 
@@ -95,23 +80,15 @@
   </div>
 
 
-  <!-- FINISHED SCREEN -->
-
   <div id="finishedScreen">
-
-    <h1>Finished</h1>
-
-    <button id="downloadButton">
-      Download Data
-    </button>
-
+    Finished
   </div>
 
 
   <script>
 
     /* =========================
-       FOUR STIMULUS IMAGES
+       IMAGES
        ========================= */
 
     const images = [
@@ -123,10 +100,160 @@
 
 
     /* =========================
-       TOUCH DATA
+       CURRENT SESSION DATA
        ========================= */
 
     const touchData = [];
+
+    /*
+      Give this particular session
+      a unique identifier.
+    */
+
+    const sessionID =
+      "session-" +
+      Date.now() +
+      "-" +
+      Math.random()
+        .toString(36)
+        .substring(2, 8);
+
+
+    /* =========================
+       DATABASE
+       ========================= */
+
+    let database = null;
+
+
+    function openDatabase() {
+
+      return new Promise(
+        (resolve, reject) => {
+
+          const request =
+            indexedDB.open(
+              "TouchStudyDatabase",
+              1
+            );
+
+
+          request.onupgradeneeded =
+            function(event) {
+
+              const db =
+                event.target.result;
+
+
+              if (
+                !db.objectStoreNames.contains(
+                  "sessions"
+                )
+              ) {
+
+                db.createObjectStore(
+                  "sessions",
+                  {
+                    keyPath:
+                      "sessionID"
+                  }
+                );
+
+              }
+
+            };
+
+
+          request.onsuccess =
+            function(event) {
+
+              database =
+                event.target.result;
+
+              resolve();
+
+            };
+
+
+          request.onerror =
+            function(event) {
+
+              reject(
+                event.target.error
+              );
+
+            };
+
+        }
+      );
+
+    }
+
+
+    /* =========================
+       SAVE SESSION
+       ========================= */
+
+    function saveSession() {
+
+      return new Promise(
+        (resolve, reject) => {
+
+          const transaction =
+            database.transaction(
+              ["sessions"],
+              "readwrite"
+            );
+
+
+          const store =
+            transaction.objectStore(
+              "sessions"
+            );
+
+
+          const session = {
+
+            sessionID:
+              sessionID,
+
+            completed:
+              true,
+
+            completedPacificTime:
+              getPacificTime(),
+
+            touches:
+              touchData
+
+          };
+
+
+          const request =
+            store.put(session);
+
+
+          request.onsuccess =
+            function() {
+
+              resolve();
+
+            };
+
+
+          request.onerror =
+            function(event) {
+
+              reject(
+                event.target.error
+              );
+
+            };
+
+        }
+      );
+
+    }
 
 
     /* =========================
@@ -143,13 +270,16 @@
 
         const j =
           Math.floor(
-            Math.random() * (i + 1)
+            Math.random() *
+            (i + 1)
           );
+
 
         [
           array[i],
           array[j]
-        ] = [
+        ] =
+        [
           array[j],
           array[i]
         ];
@@ -164,16 +294,6 @@
     const randomizedImages =
       shuffle([...images]);
 
-
-    /*
-      Trial 1 receives the first two
-      randomized images.
-
-      Trial 2 receives the remaining two.
-
-      This means every image appears
-      exactly once.
-    */
 
     const pages = [
 
@@ -202,7 +322,8 @@
       return new Intl.DateTimeFormat(
         "en-US",
         {
-          timeZone: "America/Los_Angeles",
+          timeZone:
+            "America/Los_Angeles",
 
           year: "numeric",
           month: "2-digit",
@@ -224,19 +345,23 @@
 
 
     /* =========================
-       SHOW CURRENT PAGE
+       SHOW PAGE
        ========================= */
 
     function showPage() {
 
       document
-        .getElementById("leftImage")
+        .getElementById(
+          "leftImage"
+        )
         .src =
         pages[currentPage][0];
 
 
       document
-        .getElementById("rightImage")
+        .getElementById(
+          "rightImage"
+        )
         .src =
         pages[currentPage][1];
 
@@ -244,7 +369,7 @@
 
 
     /* =========================
-       RECORD A TOUCH
+       RECORD TOUCH
        ========================= */
 
     function recordTouch(event) {
@@ -257,13 +382,9 @@
 
 
       const rect =
-        imageElement.getBoundingClientRect();
+        imageElement
+          .getBoundingClientRect();
 
-
-      /*
-        Touch location relative
-        to the displayed image.
-      */
 
       const x =
         event.clientX -
@@ -275,47 +396,22 @@
         rect.top;
 
 
-      /*
-        Convert location to percentage
-        of image width and height.
-      */
-
       const xPercent =
-        (x / rect.width) * 100;
+        (x / rect.width) *
+        100;
 
 
       const yPercent =
-        (y / rect.height) * 100;
+        (y / rect.height) *
+        100;
 
 
-      /*
-        Determine whether this was
-        the left or right image.
-      */
-
-      let position = "";
-
-
-      if (
+      const position =
         imageElement.id ===
         "leftImage"
-      ) {
+          ? "left"
+          : "right";
 
-        position = "left";
-
-      }
-
-      else {
-
-        position = "right";
-
-      }
-
-
-      /*
-        Get the actual filename/color
-        being displayed.
-      */
 
       const imageName =
         pages[currentPage][
@@ -324,10 +420,6 @@
             : 1
         ];
 
-
-      /*
-        Save the touch.
-      */
 
       touchData.push({
 
@@ -364,7 +456,7 @@
        NEXT PAGE
        ========================= */
 
-    function nextPage() {
+    async function nextPage() {
 
       currentPage++;
 
@@ -380,117 +472,44 @@
 
       else {
 
-        document
-          .getElementById(
-            "studyScreen"
-          )
-          .style
-          .display =
-          "none";
+        /*
+          Save the entire completed
+          session automatically.
+        */
+
+        try {
+
+          await saveSession();
 
 
-        document
-          .getElementById(
-            "finishedScreen"
-          )
-          .style
-          .display =
-          "flex";
-
-      }
-
-    }
+          document
+            .getElementById(
+              "studyScreen"
+            )
+            .style.display =
+            "none";
 
 
-    /* =========================
-       DOWNLOAD TOUCH DATA
-       ========================= */
-
-    function downloadData() {
-
-      let csv =
-        "trial," +
-        "position," +
-        "image," +
-        "xPercent," +
-        "yPercent," +
-        "touchWidth," +
-        "touchHeight," +
-        "pacificTime\n";
-
-
-      touchData.forEach(
-        touch => {
-
-          csv +=
-
-            touch.trial +
-            "," +
-
-            touch.position +
-            "," +
-
-            touch.image +
-            "," +
-
-            touch.xPercent.toFixed(2) +
-            "," +
-
-            touch.yPercent.toFixed(2) +
-            "," +
-
-            touch.touchWidth.toFixed(2) +
-            "," +
-
-            touch.touchHeight.toFixed(2) +
-            "," +
-
-            '"' +
-            touch.pacificTime +
-            '"' +
-
-            "\n";
+          document
+            .getElementById(
+              "finishedScreen"
+            )
+            .style.display =
+            "flex";
 
         }
-      );
 
+        catch (error) {
 
-      const blob =
-        new Blob(
-          [csv],
-          {
-            type:
-              "text/csv;charset=utf-8;"
-          }
-        );
+          alert(
+            "The data could not be saved. Please tell the researcher."
+          );
 
+          console.error(error);
 
-      const url =
-        URL.createObjectURL(
-          blob
-        );
+        }
 
-
-      const link =
-        document.createElement(
-          "a"
-        );
-
-
-      link.href =
-        url;
-
-
-      link.download =
-        "touch-data.csv";
-
-
-      link.click();
-
-
-      URL.revokeObjectURL(
-        url
-      );
+      }
 
     }
 
@@ -529,22 +548,27 @@
       );
 
 
-    document
-      .getElementById(
-        "downloadButton"
-      )
-      .addEventListener(
-        "click",
-        downloadData
-      );
+    /* =========================
+       START
+       ========================= */
 
+    openDatabase()
+      .then(() => {
 
-    /* Show Trial 1 */
+        showPage();
 
-    showPage();
+      })
+      .catch(error => {
+
+        alert(
+          "The study database could not be opened."
+        );
+
+        console.error(error);
+
+      });
 
   </script>
-
 
 </body>
 </html>
