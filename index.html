@@ -2,8 +2,217 @@
 <html>
 <head>
   <meta charset="UTF-8">
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+
   <title>Touch Study</title>
+
+  <style>
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      background: white;
+      font-family: Arial, sans-serif;
+    }
+
+    #studyScreen {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 80px;
+    }
+
+    .study-image {
+      width: 35%;
+      height: auto;
+      object-fit: contain;
+      touch-action: none;
+    }
+
+    #nextButton {
+      position: fixed;
+      bottom: 25px;
+      right: 25px;
+      padding: 12px 22px;
+      font-size: 18px;
+    }
+
+    #finishedScreen {
+      display: none;
+      width: 100%;
+      height: 100%;
+      justify-content: center;
+      align-items: center;
+      font-size: 30px;
+    }
+  </style>
 </head>
+
 <body>
+
+  <div id="studyScreen">
+
+    <img
+      id="leftImage"
+      class="study-image"
+    >
+
+    <img
+      id="rightImage"
+      class="study-image"
+    >
+
+    <button id="nextButton">
+      Next
+    </button>
+
+  </div>
+
+  <div id="finishedScreen">
+    Finished
+  </div>
+
+
+  <script>
+
+    /*
+      These are our four images.
+      Every image will appear exactly once.
+    */
+
+    const images = [
+      "purple.png",
+      "green.png",
+      "red.png",
+      "blue.png"
+    ];
+
+
+    /*
+      Shuffle the four images randomly.
+    */
+
+    function shuffle(array) {
+
+      for (
+        let i = array.length - 1;
+        i > 0;
+        i--
+      ) {
+
+        const j =
+          Math.floor(
+            Math.random() * (i + 1)
+          );
+
+        [
+          array[i],
+          array[j]
+        ] = [
+          array[j],
+          array[i]
+        ];
+
+      }
+
+      return array;
+    }
+
+
+    const randomizedImages =
+      shuffle([...images]);
+
+
+    /*
+      After shuffling:
+
+      Page 1 gets images 0 and 1.
+      Page 2 gets images 2 and 3.
+
+      Because the entire list was shuffled,
+      both the pairings AND left/right
+      positions are randomized.
+    */
+
+    const pages = [
+
+      [
+        randomizedImages[0],
+        randomizedImages[1]
+      ],
+
+      [
+        randomizedImages[2],
+        randomizedImages[3]
+      ]
+
+    ];
+
+
+    let currentPage = 0;
+
+
+    function showPage() {
+
+      document
+        .getElementById("leftImage")
+        .src =
+        pages[currentPage][0];
+
+
+      document
+        .getElementById("rightImage")
+        .src =
+        pages[currentPage][1];
+
+    }
+
+
+    function nextPage() {
+
+      currentPage++;
+
+
+      if (currentPage < pages.length) {
+
+        showPage();
+
+      }
+
+      else {
+
+        document
+          .getElementById("studyScreen")
+          .style.display =
+          "none";
+
+
+        document
+          .getElementById("finishedScreen")
+          .style.display =
+          "flex";
+
+      }
+
+    }
+
+
+    document
+      .getElementById("nextButton")
+      .addEventListener(
+        "click",
+        nextPage
+      );
+
+
+    showPage();
+
+  </script>
+
 </body>
 </html>
