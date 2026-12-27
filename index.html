@@ -21,7 +21,6 @@
   <title>Touch Study</title>
 
   <style>
-
     html, body {
       margin: 0;
       width: 100%;
@@ -29,9 +28,6 @@
       background: white;
       font-family: Arial, sans-serif;
     }
-
-
-    /* PARTICIPANT ID SCREEN */
 
     #startScreen {
       width: 100%;
@@ -62,9 +58,6 @@
       padding: 8px 12px;
     }
 
-
-    /* STUDY SCREEN */
-
     #studyScreen {
       width: 100%;
       height: 100%;
@@ -91,9 +84,6 @@
       font-size: 18px;
     }
 
-
-    /* FINISHED SCREEN */
-
     #finishedScreen {
       display: none;
       width: 100%;
@@ -111,9 +101,6 @@
     #savedMessage {
       font-size: 18px;
     }
-
-
-    /* RESEARCHER SCREEN */
 
     #researcherScreen {
       display: none;
@@ -133,23 +120,17 @@
       margin-bottom: 30px;
     }
 
-    #exportButton {
+    #exportButton,
+    #backButton {
       padding: 14px 24px;
       font-size: 18px;
       margin-right: 10px;
     }
-
-    #backButton {
-      padding: 14px 24px;
-      font-size: 18px;
-    }
-
   </style>
 </head>
 
 
 <body>
-
 
   <!-- PARTICIPANT ID SCREEN -->
 
@@ -196,6 +177,30 @@
     </button>
 
   </div>
+
+
+  <!-- AUDIO -->
+
+  <audio
+    id="trial1Audio"
+    preload="auto"
+  >
+    <source
+      src="trial1.m4a"
+      type="audio/mp4"
+    >
+  </audio>
+
+
+  <audio
+    id="trial2Audio"
+    preload="auto"
+  >
+    <source
+      src="trial2.m4a"
+      type="audio/mp4"
+    >
+  </audio>
 
 
   <!-- FINISHED SCREEN -->
@@ -257,6 +262,10 @@
     let sessionStarted = false;
 
     let sessionCompleted = false;
+
+    let audioStartTime = null;
+
+    let currentAudioFile = "";
 
     const touchData = [];
 
@@ -459,6 +468,12 @@
         trial2Right:
           pages[1][1],
 
+        trial1Audio:
+          "trial1.m4a",
+
+        trial2Audio:
+          "trial2.m4a",
+
         lastSavedPacificTime:
           getPacificTime(),
 
@@ -551,6 +566,92 @@
 
 
     /* =========================
+       PLAY TRIAL AUDIO
+       ========================= */
+
+    async function playTrialAudio() {
+
+      const trial1Audio =
+        document.getElementById(
+          "trial1Audio"
+        );
+
+
+      const trial2Audio =
+        document.getElementById(
+          "trial2Audio"
+        );
+
+
+      /*
+        Stop either audio file if it
+        happens to still be playing.
+      */
+
+      trial1Audio.pause();
+      trial2Audio.pause();
+
+      trial1Audio.currentTime = 0;
+      trial2Audio.currentTime = 0;
+
+
+      let audio;
+
+
+      if (
+        currentPage === 0
+      ) {
+
+        audio =
+          trial1Audio;
+
+        currentAudioFile =
+          "trial1.m4a";
+
+      }
+
+      else {
+
+        audio =
+          trial2Audio;
+
+        currentAudioFile =
+          "trial2.m4a";
+
+      }
+
+
+      audioStartTime =
+        null;
+
+
+      try {
+
+        await audio.play();
+
+        /*
+          Start the response timer once
+          playback has successfully begun.
+        */
+
+        audioStartTime =
+          performance.now();
+
+      }
+
+      catch (error) {
+
+        console.error(
+          "Audio could not play:",
+          error
+        );
+
+      }
+
+    }
+
+
+    /* =========================
        START STUDY
        ========================= */
 
@@ -578,7 +679,8 @@
       }
 
 
-      sessionStarted = true;
+      sessionStarted =
+        true;
 
 
       try {
@@ -617,6 +719,16 @@
 
 
       showPage();
+
+
+      /*
+        Start Trial 1 audio.
+        The Start button provides the
+        user interaction Safari/iPadOS
+        needs for audio playback.
+      */
+
+      await playTrialAudio();
 
     }
 
@@ -698,6 +810,21 @@
         ];
 
 
+      let millisecondsAfterAudioStart =
+        "";
+
+
+      if (
+        audioStartTime !== null
+      ) {
+
+        millisecondsAfterAudioStart =
+          performance.now() -
+          audioStartTime;
+
+      }
+
+
       touchData.push({
 
         participant:
@@ -711,6 +838,12 @@
 
         image:
           imageName,
+
+        audioFile:
+          currentAudioFile,
+
+        millisecondsAfterAudioStart:
+          millisecondsAfterAudioStart,
 
         xPercent:
           xPercent,
@@ -788,7 +921,9 @@
         }
 
 
-        currentPage = 1;
+        currentPage =
+          1;
+
 
         showPage();
 
@@ -806,6 +941,13 @@
         }
 
 
+        /*
+          Play Trial 2 instructions.
+        */
+
+        await playTrialAudio();
+
+
         nextButton.disabled =
           false;
 
@@ -821,6 +963,25 @@
       try {
 
         await saveCurrentSession();
+
+
+        /*
+          Stop audio if participant
+          finishes while it is playing.
+        */
+
+        document
+          .getElementById(
+            "trial1Audio"
+          )
+          .pause();
+
+
+        document
+          .getElementById(
+            "trial2Audio"
+          )
+          .pause();
 
 
         document
@@ -1071,9 +1232,13 @@
         "trial1Right," +
         "trial2Left," +
         "trial2Right," +
+        "trial1Audio," +
+        "trial2Audio," +
         "trial," +
         "position," +
         "image," +
+        "audioFile," +
+        "millisecondsAfterAudioStart," +
         "xPercent," +
         "yPercent," +
         "touchWidth," +
@@ -1118,6 +1283,10 @@
               csvValue(session.trial1Right || "") + "," +
               csvValue(session.trial2Left || "") + "," +
               csvValue(session.trial2Right || "") + "," +
+              csvValue(session.trial1Audio || "") + "," +
+              csvValue(session.trial2Audio || "") + "," +
+              '""' + "," +
+              '""' + "," +
               '""' + "," +
               '""' + "," +
               '""' + "," +
@@ -1145,9 +1314,21 @@
                   csvValue(session.trial1Right || "") + "," +
                   csvValue(session.trial2Left || "") + "," +
                   csvValue(session.trial2Right || "") + "," +
+                  csvValue(session.trial1Audio || "") + "," +
+                  csvValue(session.trial2Audio || "") + "," +
                   csvValue(touch.trial) + "," +
                   csvValue(touch.position) + "," +
                   csvValue(touch.image) + "," +
+                  csvValue(touch.audioFile || "") + "," +
+
+                  csvValue(
+                    touch.millisecondsAfterAudioStart !== undefined &&
+                    touch.millisecondsAfterAudioStart !== ""
+                      ? touch
+                          .millisecondsAfterAudioStart
+                          .toFixed(0)
+                      : ""
+                  ) + "," +
 
                   csvValue(
                     touch.xPercent !== undefined
@@ -1230,7 +1411,7 @@
 
 
     /* =========================
-       BUTTONS / EVENTS
+       EVENTS
        ========================= */
 
     document
