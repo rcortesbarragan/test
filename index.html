@@ -2,6 +2,7 @@
 <html>
 <head>
   <meta charset="UTF-8">
+
   <meta
     name="viewport"
     content="width=device-width, initial-scale=1.0"
@@ -10,6 +11,7 @@
   <title>Touch Study</title>
 
   <style>
+
     html, body {
       margin: 0;
       width: 100%;
@@ -32,6 +34,8 @@
       height: auto;
       object-fit: contain;
       touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
     }
 
     #nextButton {
@@ -46,25 +50,42 @@
       display: none;
       width: 100%;
       height: 100%;
+      flex-direction: column;
       justify-content: center;
       align-items: center;
+      gap: 25px;
+    }
+
+    #finishedScreen h1 {
       font-size: 30px;
     }
+
+    #downloadButton {
+      padding: 12px 22px;
+      font-size: 18px;
+    }
+
   </style>
 </head>
 
+
 <body>
+
+
+  <!-- STUDY SCREEN -->
 
   <div id="studyScreen">
 
     <img
       id="leftImage"
       class="study-image"
+      draggable="false"
     >
 
     <img
       id="rightImage"
       class="study-image"
+      draggable="false"
     >
 
     <button id="nextButton">
@@ -73,17 +94,25 @@
 
   </div>
 
+
+  <!-- FINISHED SCREEN -->
+
   <div id="finishedScreen">
-    Finished
+
+    <h1>Finished</h1>
+
+    <button id="downloadButton">
+      Download Data
+    </button>
+
   </div>
 
 
   <script>
 
-    /*
-      These are our four images.
-      Every image will appear exactly once.
-    */
+    /* =========================
+       FOUR STIMULUS IMAGES
+       ========================= */
 
     const images = [
       "purple.png",
@@ -93,9 +122,16 @@
     ];
 
 
-    /*
-      Shuffle the four images randomly.
-    */
+    /* =========================
+       TOUCH DATA
+       ========================= */
+
+    const touchData = [];
+
+
+    /* =========================
+       RANDOMIZATION
+       ========================= */
 
     function shuffle(array) {
 
@@ -121,6 +157,7 @@
       }
 
       return array;
+
     }
 
 
@@ -129,14 +166,13 @@
 
 
     /*
-      After shuffling:
+      Trial 1 receives the first two
+      randomized images.
 
-      Page 1 gets images 0 and 1.
-      Page 2 gets images 2 and 3.
+      Trial 2 receives the remaining two.
 
-      Because the entire list was shuffled,
-      both the pairings AND left/right
-      positions are randomized.
+      This means every image appears
+      exactly once.
     */
 
     const pages = [
@@ -157,6 +193,40 @@
     let currentPage = 0;
 
 
+    /* =========================
+       PACIFIC TIME
+       ========================= */
+
+    function getPacificTime() {
+
+      return new Intl.DateTimeFormat(
+        "en-US",
+        {
+          timeZone: "America/Los_Angeles",
+
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+
+          fractionalSecondDigits: 3,
+
+          hour12: false,
+
+          timeZoneName: "short"
+        }
+      ).format(new Date());
+
+    }
+
+
+    /* =========================
+       SHOW CURRENT PAGE
+       ========================= */
+
     function showPage() {
 
       document
@@ -173,12 +243,136 @@
     }
 
 
+    /* =========================
+       RECORD A TOUCH
+       ========================= */
+
+    function recordTouch(event) {
+
+      event.preventDefault();
+
+
+      const imageElement =
+        event.currentTarget;
+
+
+      const rect =
+        imageElement.getBoundingClientRect();
+
+
+      /*
+        Touch location relative
+        to the displayed image.
+      */
+
+      const x =
+        event.clientX -
+        rect.left;
+
+
+      const y =
+        event.clientY -
+        rect.top;
+
+
+      /*
+        Convert location to percentage
+        of image width and height.
+      */
+
+      const xPercent =
+        (x / rect.width) * 100;
+
+
+      const yPercent =
+        (y / rect.height) * 100;
+
+
+      /*
+        Determine whether this was
+        the left or right image.
+      */
+
+      let position = "";
+
+
+      if (
+        imageElement.id ===
+        "leftImage"
+      ) {
+
+        position = "left";
+
+      }
+
+      else {
+
+        position = "right";
+
+      }
+
+
+      /*
+        Get the actual filename/color
+        being displayed.
+      */
+
+      const imageName =
+        pages[currentPage][
+          position === "left"
+            ? 0
+            : 1
+        ];
+
+
+      /*
+        Save the touch.
+      */
+
+      touchData.push({
+
+        trial:
+          currentPage + 1,
+
+        position:
+          position,
+
+        image:
+          imageName,
+
+        xPercent:
+          xPercent,
+
+        yPercent:
+          yPercent,
+
+        touchWidth:
+          event.width,
+
+        touchHeight:
+          event.height,
+
+        pacificTime:
+          getPacificTime()
+
+      });
+
+    }
+
+
+    /* =========================
+       NEXT PAGE
+       ========================= */
+
     function nextPage() {
 
       currentPage++;
 
 
-      if (currentPage < pages.length) {
+      if (
+        currentPage <
+        pages.length
+      ) {
 
         showPage();
 
@@ -187,14 +381,20 @@
       else {
 
         document
-          .getElementById("studyScreen")
-          .style.display =
+          .getElementById(
+            "studyScreen"
+          )
+          .style
+          .display =
           "none";
 
 
         document
-          .getElementById("finishedScreen")
-          .style.display =
+          .getElementById(
+            "finishedScreen"
+          )
+          .style
+          .display =
           "flex";
 
       }
@@ -202,17 +402,149 @@
     }
 
 
+    /* =========================
+       DOWNLOAD TOUCH DATA
+       ========================= */
+
+    function downloadData() {
+
+      let csv =
+        "trial," +
+        "position," +
+        "image," +
+        "xPercent," +
+        "yPercent," +
+        "touchWidth," +
+        "touchHeight," +
+        "pacificTime\n";
+
+
+      touchData.forEach(
+        touch => {
+
+          csv +=
+
+            touch.trial +
+            "," +
+
+            touch.position +
+            "," +
+
+            touch.image +
+            "," +
+
+            touch.xPercent.toFixed(2) +
+            "," +
+
+            touch.yPercent.toFixed(2) +
+            "," +
+
+            touch.touchWidth.toFixed(2) +
+            "," +
+
+            touch.touchHeight.toFixed(2) +
+            "," +
+
+            '"' +
+            touch.pacificTime +
+            '"' +
+
+            "\n";
+
+        }
+      );
+
+
+      const blob =
+        new Blob(
+          [csv],
+          {
+            type:
+              "text/csv;charset=utf-8;"
+          }
+        );
+
+
+      const url =
+        URL.createObjectURL(
+          blob
+        );
+
+
+      const link =
+        document.createElement(
+          "a"
+        );
+
+
+      link.href =
+        url;
+
+
+      link.download =
+        "touch-data.csv";
+
+
+      link.click();
+
+
+      URL.revokeObjectURL(
+        url
+      );
+
+    }
+
+
+    /* =========================
+       EVENT LISTENERS
+       ========================= */
+
     document
-      .getElementById("nextButton")
+      .getElementById(
+        "leftImage"
+      )
+      .addEventListener(
+        "pointerdown",
+        recordTouch
+      );
+
+
+    document
+      .getElementById(
+        "rightImage"
+      )
+      .addEventListener(
+        "pointerdown",
+        recordTouch
+      );
+
+
+    document
+      .getElementById(
+        "nextButton"
+      )
       .addEventListener(
         "click",
         nextPage
       );
 
 
+    document
+      .getElementById(
+        "downloadButton"
+      )
+      .addEventListener(
+        "click",
+        downloadData
+      );
+
+
+    /* Show Trial 1 */
+
     showPage();
 
   </script>
+
 
 </body>
 </html>
